@@ -58,7 +58,7 @@ dialog{border:0;padding:0;background:var(--sheet);color:var(--ink);width:100%;ma
 #toast{position:fixed;left:50%;bottom:calc(var(--b) + 66px);translate:-50% 0;background:#1c1c1e;color:#fff;border-radius:22px;padding:4px 18px;min-height:44px;display:flex;align-items:center;gap:14px;font-size:15px;font-weight:500;width:max-content;max-width:calc(100% - 32px);z-index:9;box-shadow:0 6px 24px #0004}#toast button{color:#64a9ff;font-weight:600;min-height:36px}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 .tile .box{background:none}.tile .rm{visibility:hidden}.tile:has(.face[style*=translate]) .box{background:#ff3b30}.tile:has(.face[style*=translate]) .rm{visibility:visible}
-#v-outfits>.go{position:sticky;bottom:10px;z-index:2;box-shadow:0 0 0 6px var(--bg),0 14px 0 6px var(--bg)}
+.two{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;background:var(--bg);border-radius:14px}.two .go{margin:0}#v-outfits>.two{position:sticky;bottom:10px;z-index:2;box-shadow:0 0 0 6px var(--bg),0 14px 0 6px var(--bg),-10px 4px 0 10px var(--bg),10px 4px 0 10px var(--bg)}
 .ask{display:flex;gap:8px;margin:0 0 12px}.ask .in{flex:1;min-width:0}.ask .ib{width:48px;height:48px}
 .ib.flag.on{color:#ff9500}.ib.flag.on path,.mark path{fill:currentColor}
 .mark{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;background:#ff9500;color:#fff;display:grid;place-items:center}.mark svg{width:15px;height:15px}
