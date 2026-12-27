@@ -1,5 +1,5 @@
 // Opens offline. Raise VERSION with every release.
-const VERSION = "fits-v10", CORE = ["./", "index.html", "style.css", "app.js", "ai.js", "db.js", "manifest.json", "icon.png"];
+const VERSION = "fits-v11", CORE = ["./", "index.html", "style.css", "app.js", "ai.js", "db.js", "manifest.json", "icon.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 // Coach and Pocket share this address: only ever clean up our own caches
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("fits-") && n !== VERSION).map(n => caches.delete(n)))).then(() => self.clients.claim())));
