@@ -59,3 +59,4 @@ dialog{border:0;padding:0;background:var(--sheet);color:var(--ink);width:100%;ma
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 .tile .box{background:none}.tile .rm{visibility:hidden}.tile:has(.face[style*=translate]) .box{background:#ff3b30}.tile:has(.face[style*=translate]) .rm{visibility:visible}
 #v-outfits>.go{position:sticky;bottom:10px;z-index:2;box-shadow:0 0 0 6px var(--bg),0 14px 0 6px var(--bg)}
+.ask{display:flex;gap:8px;margin:0 0 12px}.ask .in{flex:1;min-width:0}.ask .ib{width:48px;height:48px}
