@@ -25,7 +25,7 @@ async function once(path, body, signal, quiet, heard) {
     if (!r.ok) { const j = await r.json().catch(() => ({})); throw fail(r.status, (Array.isArray(j) ? j[0] : j)?.error?.message || ""); }
     if (!body) return await r.json();
     const out = { parts: [], usage: {} }, rd = r.body.getReader(), td = new TextDecoder; let buf = [];
-    const eat = l => { if (!l.startsWith("data:")) return; const j = JSON.parse(l.slice(5)); if (j.error) throw fail(j.error.code || 500, j.error.message || ""); out.parts.push(...(j.candidates?.[0]?.content?.parts || [])); if (j.usageMetadata) out.usage = j.usageMetadata; };
+    const eat = l => { if (!l.startsWith("data:")) return; const j = JSON.parse(l.slice(5)); if (j.error) throw fail(j.error.code || 500, j.error.message || ""); out.parts.push(...(j.candidates?.[0]?.content?.parts || [])); const w = j.promptFeedback?.blockReason || j.candidates?.[0]?.finishReason; if (w) out.why = w; if (j.usageMetadata) out.usage = j.usageMetadata; };
     for (;;) { const { done, value } = await rd.read(); if (done) break; alive(); heard?.(); const L = td.decode(value, { stream: true }).split("\n"); buf.push(L[0]); for (let i = 1; i < L.length; i++) { eat(buf.join("")); buf = [L[i]]; } }
     eat(buf.join("") + td.decode()); return out;
   } catch (e) { if (e instanceof AIError) throw e; if (signal?.aborted) throw new AIError("cancelled"); console.warn(e); throw new AIError(navigator.onLine === false ? "offline" : "silent", slow ? "slow" : e.message); }
@@ -62,20 +62,23 @@ export async function connect(key) {
 }
 const b64 = b => new Promise((ok, no) => { const f = new FileReader; f.onload = () => ok(f.result.split(",")[1]); f.onerror = no; f.readAsDataURL(b); });
 const parts = async list => Promise.all(list.map(async p => typeof p === "string" ? { text: p } : { inlineData: { mimeType: p.type || "image/jpeg", data: await b64(p) } }));
+const HARD = /SAFETY|PROHIBITED|BLOCK|SPII/; // a real refusal: never asked twice
 export async function json(list, signal, think = "low") {
   
   const j = await call(think === "low" ? [...FAST, ...FAST] : [...SMART, ...SMART], { contents: [{ role: "user", parts: await parts(list) }], generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: think, includeThoughts: true } } }, signal, think === "low" ? 6000 : 14000);
   const u = j.usage; cfg.spend(((u.promptTokenCount || 0) * 1.5 + ((u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0)) * 9) / 1e6);
   const t = j.parts.filter(p => !p.thought).map(p => p.text || "").join("");
-  if (!t) throw new AIError("refused"); try { return JSON.parse(t.replace(/^```\w*|```$/g, "").trim()); } catch { throw new AIError("failed", "answer"); }
+  if (!t) throw new AIError(HARD.test(j.why) ? "refused" : "empty", j.why); try { return JSON.parse(t.replace(/^```\w*|```$/g, "").trim()); } catch { throw new AIError("failed", "answer"); }
 }
 export async function picture(list, ratio, signal) {
-  
-  const j = await call(cfg.best ? BEST : IMAGE, { contents: [{ role: "user", parts: await parts(list) }], generationConfig: { responseModalities: ["IMAGE"], thinkingConfig: { thinkingLevel: "minimal" }, imageConfig: { aspectRatio: ratio, imageSize: "1K" } } }, signal, cfg.best ? 45000 : 20000);
-  const model = j.model; cfg.spend(model.includes("pro") ? .14 : model === "gemini-3.1-flash-image" ? .07 : .042);
-  const d = j.parts.filter(p => p.inlineData && !p.thought).pop()?.inlineData;
-  if (!d) throw new AIError("refused");
+  const M = cfg.best ? BEST : IMAGE, body = { contents: [{ role: "user", parts: await parts(list) }], generationConfig: { responseModalities: ["IMAGE"], thinkingConfig: { thinkingLevel: "minimal" }, imageConfig: { aspectRatio: ratio, imageSize: "1K" } } }; let d;
+  for (const models of [M, [...M.slice(1), M[0]]]) { // Google now and then sends an empty answer for no reason: ask once more, another model first
+    const j = await call(models, body, signal, cfg.best ? 45000 : 20000); d = j.parts.filter(p => p.inlineData && !p.thought).pop()?.inlineData;
+    if (d) { cfg.spend(j.model.includes("pro") ? .14 : j.model === "gemini-3.1-flash-image" ? .07 : .042); break; }
+    console.warn("no picture", j.model, j.why); if (HARD.test(j.why)) throw new AIError("refused", j.why);
+  }
+  if (!d) throw new AIError("empty");
   const bin = atob(d.data), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
   return new Blob([a], { type: d.mimeType || "image/png" });
 }
-export const say = e => ({ nokey: "Add your Google key in Settings.", badkey: "Google doesn’t accept this key.", billing: "Turn on billing for this key at Google.", busy: "Google is busy. Try again in a minute.", offline: "No internet connection.", silent: "Google didn’t answer. Try again.", model: "This key has no image model.", refused: "Google declined this picture." }[e?.code] || (e?.code === "failed" && e.message.length > 9 ? "Google: " + e.message.slice(0, 120) : "That didn’t work. Try again."));
+export const say = e => ({ nokey: "Add your Google key in Settings.", badkey: "Google doesn’t accept this key.", billing: "Turn on billing for this key at Google.", busy: "Google is busy. Try again in a minute.", offline: "No internet connection.", silent: "Google didn’t answer. Try again.", model: "This key has no image model.", refused: `Google declined ${e?.piece || "this photo"}.`, empty: `${e?.piece || "This"} didn’t work. Try again.` }[e?.code] || (e?.code === "failed" && e.message.length > 9 ? "Google: " + e.message.slice(0, 120) : "That didn’t work. Try again."));
