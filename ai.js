@@ -63,22 +63,25 @@ export async function connect(key) {
 const b64 = b => new Promise((ok, no) => { const f = new FileReader; f.onload = () => ok(f.result.split(",")[1]); f.onerror = no; f.readAsDataURL(b); });
 const parts = async list => Promise.all(list.map(async p => typeof p === "string" ? { text: p } : { inlineData: { mimeType: p.type || "image/jpeg", data: await b64(p) } }));
 const HARD = /SAFETY|PROHIBITED|BLOCK|SPII/; // a real refusal: never asked twice
+const read = t => { t = t.replace(/^\s*```\w*|```\s*$/g, "").trim(); try { return JSON.parse(t); } catch { const a = t.search(/[[{]/), z = Math.max(t.lastIndexOf("}"), t.lastIndexOf("]")); try { return JSON.parse(t.slice(a, z + 1)); } catch { return null; } } };
 export async function json(list, signal, think = "low") {
-  
-  const j = await call(think === "low" ? [...FAST, ...FAST] : [...SMART, ...SMART], { contents: [{ role: "user", parts: await parts(list) }], generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: think, includeThoughts: true } } }, signal, think === "low" ? 6000 : 14000);
-  const u = j.usage; cfg.spend(((u.promptTokenCount || 0) * 1.5 + ((u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0)) * 9) / 1e6);
-  const t = j.parts.filter(p => !p.thought).map(p => p.text || "").join("");
-  if (!t) throw new AIError(HARD.test(j.why) ? "refused" : "empty", j.why); try { return JSON.parse(t.replace(/^```\w*|```$/g, "").trim()); } catch { throw new AIError("failed", "answer"); }
+  const M = think === "low" ? FAST : SMART, body = { contents: [{ role: "user", parts: await parts(list) }], generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: think, includeThoughts: true } } }; let why;
+  for (const models of [[...M, ...M], [...M.slice(1), M[0]]]) { // an unreadable answer: ask once more, another model first
+    const j = await call(models, body, signal, think === "low" ? 6000 : 14000), u = j.usage; cfg.spend(((u.promptTokenCount || 0) * 1.5 + ((u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0)) * 9) / 1e6);
+    const v = read(j.parts.filter(p => !p.thought).map(p => p.text || "").join("")); if (v && typeof v === "object") return v;
+    why = j.why; console.warn("no answer", j.model, why); if (HARD.test(why)) throw new AIError("refused", why);
+  }
+  throw new AIError("empty", why);
 }
 export async function picture(list, ratio, signal) {
-  const M = cfg.best ? BEST : IMAGE, body = { contents: [{ role: "user", parts: await parts(list) }], generationConfig: { responseModalities: ["IMAGE"], thinkingConfig: { thinkingLevel: "minimal" }, imageConfig: { aspectRatio: ratio, imageSize: "1K" } } }; let d;
+  const M = cfg.best ? BEST : IMAGE, body = { contents: [{ role: "user", parts: await parts(list) }], generationConfig: { responseModalities: ["IMAGE"], thinkingConfig: { thinkingLevel: "minimal" }, imageConfig: { aspectRatio: ratio, imageSize: "1K" } } }; let d, why;
   for (const models of [M, [...M.slice(1), M[0]]]) { // Google now and then sends an empty answer for no reason: ask once more, another model first
     const j = await call(models, body, signal, cfg.best ? 45000 : 20000); d = j.parts.filter(p => p.inlineData && !p.thought).pop()?.inlineData;
     if (d) { cfg.spend(j.model.includes("pro") ? .14 : j.model === "gemini-3.1-flash-image" ? .07 : .042); break; }
-    console.warn("no picture", j.model, j.why); if (HARD.test(j.why)) throw new AIError("refused", j.why);
+    why = j.why; console.warn("no picture", j.model, why); if (HARD.test(j.why)) throw new AIError("refused", j.why);
   }
-  if (!d) throw new AIError("empty");
+  if (!d) throw new AIError("empty", why);
   const bin = atob(d.data), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
   return new Blob([a], { type: d.mimeType || "image/png" });
 }
-export const say = e => ({ nokey: "Add your Google key in Settings.", badkey: "Google doesn’t accept this key.", billing: "Turn on billing for this key at Google.", busy: "Google is busy. Try again in a minute.", offline: "No internet connection.", silent: "Google didn’t answer. Try again.", model: "This key has no image model.", refused: `Google declined ${e?.piece || "this photo"}.`, empty: `${e?.piece || "This"} didn’t work. Try again.` }[e?.code] || (e?.code === "failed" && e.message.length > 9 ? "Google: " + e.message.slice(0, 120) : "That didn’t work. Try again."));
+export const say = e => ({ nokey: "Add your Google key in Settings.", badkey: "Google doesn’t accept this key.", billing: "Turn on billing for this key at Google.", busy: "Google is busy. Try again in a minute.", offline: "No internet connection.", silent: "Google didn’t answer. Try again.", model: "This key has no image model.", refused: `Google declined ${e?.piece || "this photo"}.`, empty: `${e?.piece || "This"} didn’t work. Try again.` + (e?.message && e.message !== "empty" ? ` (${e.message})` : ""), lost: `The photo of ${e?.piece || "this piece"} got lost. Please add it again.`, photo: "Couldn’t open this photo." }[e?.code] || (e?.code === "failed" && e.message.length > 9 ? "Google: " + e.message.slice(0, 120) : `That didn’t work. Try again. (${String(e?.name || "")} ${String(e?.message || "").slice(0, 80)})`));
