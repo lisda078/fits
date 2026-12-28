@@ -7,7 +7,7 @@ button,input,select{font:inherit;color:inherit;letter-spacing:inherit}button{bor
 h1,h2,p{margin:0}h1{font-size:34px;font-weight:700;letter-spacing:-.4px;line-height:1.1}h2{font-size:22px;font-weight:700;letter-spacing:-.3px;line-height:1.2}
 [hidden]{display:none!important}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
-main{flex:1;overflow-y:auto;overscroll-behavior:contain;outline:0}
+main{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;outline:0}
 section{max-width:620px;margin:auto;padding:calc(var(--t) + 10px) 16px 24px}
 .top{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-bottom:12px}
 .ib{width:44px;height:44px;border-radius:50%;background:var(--fill);display:grid;place-items:center;flex:none;position:relative;cursor:pointer}.ib.on{color:var(--red)}.ib.on path{fill:currentColor}
