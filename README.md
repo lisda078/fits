@@ -6,5 +6,5 @@ Open it in Safari, then Share → Add to Home Screen. It needs your own Google A
 
 Clothes, photos and the key stay in a database on the phone. Nothing personal is stored in this repository.
 
-- `ai.js` talks to Google Gemini, `db.js` stores everything, `app.js` is the app.
+- `ai.js` talks to Google Gemini, `db.js` stores everything, `types.js` says what each kind of clothing is and when it is worn, `app.js` is the app.
 - Raise `VERSION` in `sw.js` with every release.

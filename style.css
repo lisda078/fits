@@ -64,3 +64,4 @@ dialog{border:0;padding:0;background:var(--sheet);color:var(--ink);width:100%;ma
 .mark{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;background:#ff9500;color:#fff;display:grid;place-items:center}.mark svg{width:15px;height:15px}
 .bar .chips{margin:0 0 8px;padding:0;gap:6px}.bar .chips button{flex:1 0 auto;padding:0 12px}
 #v-outfits .stage{aspect-ratio:auto;height:clamp(300px,calc(100dvh - 345px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),133vw)}#v-outfits .stage>img{object-fit:contain}
+.kind{font-size:20px;font-weight:700;margin:22px 0 12px}.chips+.kind{margin-top:6px}
